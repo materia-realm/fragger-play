@@ -20,6 +20,18 @@
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/materiaslot)
 
+<br>
+
+### ❤️ A NOTE ABOUT SUPPORT
+
+Everything I create will always be free. No paywalls, subscriptions, or locked content.
+
+This is a hobby, and sharing it is what matters.
+
+Support is never expected or required, but always genuinely appreciated.
+
+**Thank you!**
+
 </div>
 
 ---
