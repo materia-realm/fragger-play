@@ -1,4 +1,3 @@
-
 <div align="center">
 
 # 🐸 FRAGGER
@@ -17,6 +16,10 @@
 
 **[ PLAY THE GAME ](https://materia-realm.github.io/fragger-play/)**
 
+<br>
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/materiaslot)
+
 </div>
 
 ---
@@ -26,4 +29,3 @@
 FRAGGER is a retro-inspired arcade shooter where you take control of a frog with one mission: eliminate traffic.
 
 Inspired by classic arcade shooters, FRAGGER brings fast-paced action, colorful pixel-art aesthetics, and plenty of automotive destruction.
-
