@@ -1,7 +1,5 @@
 # Fragger
 
-Copyright © 2026–2027 materiaSlot (https://github.com/materia-realm). All rights reserved.
-
 **You're welcome to**
 - play it for free at https://materia-realm.github.io/fragger-play/
 - link to it, and share or earn from videos, streams, screenshots and reviews of it
