@@ -3,7 +3,17 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>fragger</title>
+		<title>FRAGGER</title>
+		<!-- Fragger, by materiaSlot. https://github.com/materia-realm. All rights reserved. -->
+		<meta name="author" content="materiaSlot">
+		<meta name="description" content="A frog. A laser gun. An unreasonable amount of traffic. Free to play in your browser.">
+		<meta name="theme-color" content="#170a29">
+		<!-- Tells search engines which page is the original, even if they find a copy. -->
+		<link rel="canonical" href="https://materia-realm.github.io/fragger-play/">
+		<meta property="og:title" content="FRAGGER">
+		<meta property="og:description" content="A frog. A laser gun. An unreasonable amount of traffic.">
+		<meta property="og:url" content="https://materia-realm.github.io/fragger-play/">
+		<meta property="og:image" content="https://materia-realm.github.io/fragger-play/index.png">
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -13,7 +23,7 @@ html, body, #canvas {
 
 body {
 	color: white;
-	background-color: black;
+	background-color: #170a29;
 	overflow: hidden;
 	touch-action: none;
 }
@@ -26,68 +36,40 @@ body {
 	outline: none;
 }
 
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
 #status {
-	background-color: #170a29;
+	position: absolute;
+	inset: 0;
 	display: flex;
-	flex-direction: column;
-	justify-content: center;
 	align-items: center;
-	visibility: hidden;
+	justify-content: center;
+	background-color: #170a29;
+	transition: opacity 0.35s;
 }
 
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
+#status.done {
+	opacity: 0;
+	pointer-events: none;
 }
 
-#status-splash.show-image--false {
-	display: none;
-}
-
-#status-splash.fullsize--true {
-	height: 100%;
+#pond {
+	position: absolute;
+	inset: 0;
 	width: 100%;
-	object-fit: contain;
-}
-
-#status-splash.use-filter--false {
+	height: 100%;
 	image-rendering: pixelated;
 }
 
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
-
 #status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
+	display: none;
+	position: relative;
+	max-width: 30rem;
+	margin: 0 1.5rem;
+	padding: 1rem 1.25rem;
+	background-color: #2a1b45;
+	border: 3px solid #ff2fb3;
+	font: 1rem/1.4 system-ui, sans-serif;
 	text-align: center;
-	z-index: 1;
+	white-space: pre-line;
 }
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
@@ -96,28 +78,200 @@ body {
 	</head>
 	<body>
 		<canvas id="canvas">
-			Your browser does not support the canvas tag.
+			Your browser can't show this game.
 		</canvas>
 
 		<noscript>
-			Your browser does not support JavaScript.
+			Fragger needs JavaScript to run.
 		</noscript>
 
 		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
+			<canvas id="pond" role="img" aria-label="Fragger is loading. A frog is sitting on a lily pad."></canvas>
+			<div id="status-notice" role="alert"></div>
 		</div>
 
+		<script>
+// The frog waits on his lily pad while the game downloads. Same pixels as the game:
+// the frog is FROG_SIT in scripts/sprites.gd, and the letters are in pixel_font.gd.
+const pond = (function () {
+	const FROG = ["..WW........WW..", ".WKKW......WKKW.", ".WKKWGGGGGGWKKW.", "..WWGGGGGGGGWW..", "...GGLGGGGLGG...", "GG.GPGGGGGGPG.GG", "GGGGGGGLLGGGGGGG", ".GGGGGLLLLGGGGG.", "....GGLLLLGG....", ".GG.GGGLLGGG.GG.", "GGGGDGGGGGGDGGGG", "GGDGGDDDDDDGGDGG", "GG.DGGGGGGGGD.GG", "YYY..........YYY"];
+	const COLORS = {"D": "#0fae3a", "G": "#39ff14", "K": "#1a0b2e", "L": "#d9ff5c", "P": "#ff7ad9", "W": "#ffffff", "Y": "#fff34d"};
+	const LETTERS = {".": "                      #  ", "A": " ### #   #######   ##   #", "D": "#### #   ##   ##   ##### ", "E": "######    ###  #    #####", "F": "######    ###  #    #    ", "G": " #####    #  ###   # ####", "H": "#   ##   #######   ##   #", "I": "#####  #    #    #  #####", "L": "#    #    #    #    #####", "N": "#   ###  ## # ##  ###   #", "O": " ### #   ##   ##   # ### ", "P": "#### #   ##### #    #    ", "R": "#### #   ##### #  # #   #"};
+	const canvas = document.getElementById('pond');
+	const pen = canvas.getContext('2d');
+	const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	let sky = null;
+	let wide = 0;
+	let tall = 0;
+	// From 0 to 1, or below 0 while there's no telling.
+	let loaded = 0;
+	let running = true;
+
+	function resize() {
+		// Big chunky pixels: about 130 of them across a phone.
+		const size = Math.max(1, Math.floor(Math.min(innerWidth / 128, innerHeight / 190) * 2) / 2);
+		wide = canvas.width = Math.ceil(innerWidth / size);
+		tall = canvas.height = Math.ceil(innerHeight / size);
+		canvas.style.width = wide * size + 'px';
+		canvas.style.height = tall * size + 'px';
+		sky = document.createElement('canvas');
+		sky.width = wide;
+		sky.height = tall;
+		const paint = sky.getContext('2d');
+		for (let y = 0; y < tall; y++) {
+			for (let x = 0; x < wide; x++) {
+				const turn = Math.atan2(y - titleTop() - 8, x - wide * 0.5) / Math.PI * 9 + 9;
+				paint.fillStyle = Math.floor(turn) % 2 ? `hsl(${Math.floor(turn) * 20 + 250}, 65%, 17%)` : '#170a29';
+				paint.fillRect(x, y, 1, 1);
+			}
+		}
+	}
+
+	function titleTop() {
+		return Math.round(tall * 0.3);
+	}
+
+	function box(x, y, w, h, color) {
+		pen.fillStyle = color;
+		pen.fillRect(Math.round(x), Math.round(y), w, h);
+	}
+
+	function oval(x, y, across, down, color) {
+		for (let row = -down; row <= down; row++) {
+			const half = Math.round(across * Math.sqrt(1 - (row * row) / ((down + 0.5) * (down + 0.5))));
+			box(x - half, y + row, half * 2, 1, color);
+		}
+	}
+
+	function write(text, x, y, size, color) {
+		[...text].forEach((letter, i) => {
+			const dots = LETTERS[letter];
+			if (!dots) {
+				return;
+			}
+			const [dy, tint] = typeof color === 'function' ? color(i) : [0, color];
+			for (const [shift, ink] of [[1, '#12051f'], [0, tint]]) {
+				for (let d = 0; d < 25; d++) {
+					if (dots[d] === '#') {
+						box(x + (i * 6 + d % 5) * size + shift, y + dy + Math.floor(d / 5) * size + shift, size, size, ink);
+					}
+				}
+			}
+		});
+	}
+
+	function pad(x, y, across, down, light, dark) {
+		oval(x, y + 2, across, down, dark);
+		oval(x, y, across, down, light);
+		// The bite every lily pad has.
+		for (let i = 0; i < down; i++) {
+			box(x + across * 0.35 + i * 2, y + 1 + i, across * 0.5, 1, '#063b7a');
+		}
+	}
+
+	function draw(now) {
+		const time = still ? 0 : now / 1000;
+		const middle = Math.round(wide / 2);
+		const shore = Math.round(tall * 0.58);
+		pen.drawImage(sky, 0, 0);
+		box(0, shore, wide, tall - shore, '#063b7a');
+		for (let x = 0; x < wide; x += 5) {
+			const reed = Math.round(3 + 1.6 * Math.sin(time * 2 + x));
+			box(x, shore - reed, 4, reed + 2, x % 2 ? '#1fa83a' : '#39d14f');
+		}
+		for (let i = 0; i < 16; i++) {
+			const y = shore + 7 + (i * 37) % Math.max(1, tall - shore - 8);
+			box((i * 53 + time * (3 + i % 3)) % (wide + 14) - 14, y, 8 + i % 4 * 2, 1, '#1a5ca8');
+		}
+		for (const [x, y, size] of [[-50, 18, 8], [49, 13, 7], [-36, 44, 6], [56, 42, 9]]) {
+			pad(middle + x, shore + y + Math.round(Math.sin(time * 1.5 + x)), size, 2, '#22d36b', '#0b8f4d');
+		}
+		const bob = Math.round(Math.sin(time * 1.8));
+		const float = shore + 21 + bob;
+		for (let i = 0; i < 2; i++) {
+			const grow = (time * 0.35 + i * 0.5) % 1;
+			pen.globalAlpha = 0.55 * (1 - grow);
+			oval(middle, float + 2, 27 + grow * 16, 6 + Math.round(grow * 4), '#3f86c9');
+			oval(middle, float + 2, 26 + grow * 16, 5 + Math.round(grow * 4), '#063b7a');
+			pen.globalAlpha = 1;
+		}
+		pad(middle, float, 26, 6, '#2fe07a', '#0b8f4d');
+		box(middle - 21, float + 1, 3, 3, '#ff7ad9');
+		box(middle - 20, float, 1, 5, '#ff7ad9');
+		box(middle - 20, float + 2, 1, 1, '#fff34d');
+		// A little breath in and out, and a blink every few seconds.
+		const blink = time % 3.1 > 2.95;
+		const breath = Math.sin(time * 3.6) > 0 ? 1 : 0;
+		for (const outline of [true, false]) {
+			FROG.forEach((row, y) => {
+				[...row].forEach((letter, x) => {
+					if (letter === '.') {
+						return;
+					}
+					const color = blink && (letter === 'W' || letter === 'K') ? (letter === 'K' ? COLORS.D || COLORS.G : COLORS.G) : COLORS[letter];
+					const left = middle - 16 + x * 2;
+					const top = float - 26 + y * 2 + (y < 8 ? breath : 0);
+					if (outline) {
+						box(left - 1, top - 1, 4, 4, '#12051f');
+					} else {
+						box(left, top, 2, 2, color);
+					}
+				});
+			});
+		}
+		write('FRAGGER', middle - 61, titleTop(), 3, (i) => [
+			Math.round(Math.sin(time * 4 + i * 0.7) * 2),
+			`hsl(${(time * 90 + i * 32 + 100) % 360}, 90%, 62%)`,
+		]);
+		// Ten lily pads: one turns green and flowers for every tenth that's loaded.
+		const row = Math.min(tall - 14, shore + 62);
+		for (let i = 0; i < 10; i++) {
+			const x = middle - 54 + i * 12;
+			const here = loaded < 0 || loaded >= 1 ? true : loaded * 10 > i;
+			const hop = loaded < 0 ? Math.round(Math.max(0, Math.sin(time * 5 - i * 0.6)) * 2) : 0;
+			oval(x, row - hop, 4, 1, here ? '#39ff14' : '#0d4f8f');
+			if (here) {
+				box(x - 1, row - 2 - hop, 2, 2, '#ff7ad9');
+			}
+		}
+		const words = loaded < 0 ? 'HOPPING IN...' : 'LOADING';
+		write(words, middle - Math.floor((words.length * 6 - 1) / 2), row + 5, 1, '#bfe4ff');
+		if (running && !still) {
+			requestAnimationFrame(draw);
+		}
+	}
+
+	addEventListener('resize', () => {
+		if (running) {
+			resize();
+			if (still) {
+				draw(0);
+			}
+		}
+	});
+	resize();
+	draw(0);
+	return {
+		progress(part) {
+			loaded = part;
+			if (still) {
+				draw(0);
+			}
+		},
+		stop() {
+			running = false;
+		},
+	};
+}());
+		</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5341988,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5358204,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
 	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
 	const statusNotice = document.getElementById('status-notice');
 
 	let initializing = true;
@@ -128,25 +282,20 @@ const engine = new Engine(GODOT_CONFIG);
 			return;
 		}
 		if (mode === 'hidden') {
-			statusOverlay.remove();
 			initializing = false;
+			statusOverlay.classList.add('done');
+			setTimeout(() => {
+				pond.stop();
+				statusOverlay.remove();
+			}, 400);
 			return;
 		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
 		statusMode = mode;
 	}
 
 	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
-		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
-		});
+		statusNotice.textContent = text;
 	}
 
 	function displayFailureNotice(err) {
@@ -161,6 +310,8 @@ const engine = new Engine(GODOT_CONFIG);
 		setStatusMode('notice');
 		initializing = false;
 	}
+
+	window.fraggerReady = () => setStatusMode('hidden');
 
 	const missing = Engine.getMissingFeatures({
 		threads: GODOT_THREADS_ENABLED,
@@ -201,16 +352,12 @@ const engine = new Engine(GODOT_CONFIG);
 		setStatusMode('progress');
 		engine.startGame({
 			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
+				// Once it's all here, the browser still needs a moment to unpack it.
+				pond.progress(current > 0 && total > 0 && current < total ? current / total : -1);
 			},
 		}).then(() => {
-			setStatusMode('hidden');
+			// The game says when its first picture is up. If it never does, don't wait for ever.
+			setTimeout(() => setStatusMode('hidden'), 6000);
 		}, displayFailureNotice);
 	}
 }());
