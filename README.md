@@ -30,14 +30,12 @@ Inspired by classic arcade shooters, FRAGGER brings fast-paced action, colorful 
 
 ## 🤖 How it's made
 
-FRAGGER is designed and directed by me, materiaSlot. The code, art, and music were made with AI (Claude, by Anthropic) from my ideas, then play-tested and reshaped until it felt right.
+FRAGGER is created and directed by me, materiaSlot, and built with Claude, Anthropic's AI. I bring the ideas, the direction, and the play-testing. Claude turns them into code, art, and music. Then we reshape it until it feels right.
 
 It's built with the [Godot Engine](https://godotengine.org). Credits and licenses are in [CREDITS.md](CREDITS.md).
 
-## ❤️ Support
+## 🐸 Always free
 
 Everything I create will always be free. No paywalls, subscriptions, or locked content. This is a hobby, and sharing it is what matters.
 
-Playing it and sharing the link is already plenty. If you'd still like to leave a tip, it's never expected and always genuinely appreciated: [ko-fi.com/materiaslot](https://ko-fi.com/materiaslot)
-
-**Thank you!**
+**Thanks for playing!**
